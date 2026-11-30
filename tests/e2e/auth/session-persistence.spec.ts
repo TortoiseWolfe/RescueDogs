@@ -20,7 +20,7 @@ import {
 // Use pre-existing test user (must exist in Supabase)
 const testEmail = process.env.TEST_USER_PRIMARY_EMAIL || 'test@example.com';
 const testPassword =
-  process.env.TEST_USER_PRIMARY_PASSWORD || 'TestPassword123!';
+  process.env.TEST_USER_PRIMARY_PASSWORD || (process.env.TEST_USER_PRIMARY_PASSWORD ?? '');
 
 test.describe('Session Persistence E2E', () => {
   // These tests explicitly test sign-in/sign-out flows, so they need

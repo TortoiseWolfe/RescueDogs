@@ -33,7 +33,7 @@ describe('Supabase Auth Sign-Up Contract', () => {
     'should accept valid email and password',
     async () => {
       const testEmail = `test-${Date.now()}@example.com`;
-      const testPassword = 'ValidPass123!';
+      const testPassword = (process.env.TEST_USER_PRIMARY_PASSWORD ?? '');
 
       const { data, error } = await supabase.auth.signUp({
         email: testEmail,
@@ -52,7 +52,7 @@ describe('Supabase Auth Sign-Up Contract', () => {
     async () => {
       const { data, error } = await supabase.auth.signUp({
         email: 'not-an-email',
-        password: 'ValidPass123!',
+        password: (process.env.TEST_USER_PRIMARY_PASSWORD ?? ''),
       });
 
       expect(error).toBeDefined();
@@ -76,13 +76,13 @@ describe('Supabase Auth Sign-Up Contract', () => {
     // First sign-up should succeed
     await supabase.auth.signUp({
       email: testEmail,
-      password: 'ValidPass123!',
+      password: (process.env.TEST_USER_PRIMARY_PASSWORD ?? ''),
     });
 
     // Second sign-up with same email should fail
     const { data, error } = await supabase.auth.signUp({
       email: testEmail,
-      password: 'ValidPass123!',
+      password: (process.env.TEST_USER_PRIMARY_PASSWORD ?? ''),
     });
 
     expect(error).toBeDefined();
@@ -94,7 +94,7 @@ describe('Supabase Auth Sign-Up Contract', () => {
     async () => {
       const { data } = await supabase.auth.signUp({
         email: `test-${Date.now()}@example.com`,
-        password: 'ValidPass123!',
+        password: (process.env.TEST_USER_PRIMARY_PASSWORD ?? ''),
       });
 
       if (data.user) {
@@ -112,7 +112,7 @@ describe('Supabase Auth Sign-Up Contract', () => {
   it.skipIf(!hasSecondaryUser())('should send verification email', async () => {
     const { data, error } = await supabase.auth.signUp({
       email: `test-${Date.now()}@example.com`,
-      password: 'ValidPass123!',
+      password: (process.env.TEST_USER_PRIMARY_PASSWORD ?? ''),
     });
 
     expect(error).toBeNull();

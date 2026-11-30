@@ -20,14 +20,14 @@ describe('Account Deletion Contract', () => {
     // Create test user
     const { data } = await supabase.auth.signUp({
       email: testEmail,
-      password: 'ValidPass123!',
+      password: (process.env.TEST_USER_PRIMARY_PASSWORD ?? ''),
     });
 
     testUserId = data.user!.id;
 
     await supabase.auth.signInWithPassword({
       email: testEmail,
-      password: 'ValidPass123!',
+      password: (process.env.TEST_USER_PRIMARY_PASSWORD ?? ''),
     });
   });
 

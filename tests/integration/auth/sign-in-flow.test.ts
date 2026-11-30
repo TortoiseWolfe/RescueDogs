@@ -12,7 +12,7 @@ import { validateEmail } from '@/lib/auth/email-validator';
 describe('Sign-In Flow Integration', () => {
   let supabase: ReturnType<typeof createClient>;
   const testEmail = `signin-test-${Date.now()}@example.com`;
-  const testPassword = 'ValidPass123!';
+  const testPassword = (process.env.TEST_USER_PRIMARY_PASSWORD ?? '');
   let userId: string;
 
   beforeAll(async () => {

@@ -12,8 +12,8 @@ const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
 // Test user credentials
 const TEST_USERS = [
-  { username: 'testuser', password: 'TestPassword123!' },
-  { username: 'testuser-b', password: 'TestPassword123!' },
+  { username: 'testuser', password: (process.env.TEST_USER_PRIMARY_PASSWORD ?? '') },
+  { username: 'testuser-b', password: (process.env.TEST_USER_PRIMARY_PASSWORD ?? '') },
 ];
 
 async function initializeTestKeys() {
@@ -117,7 +117,7 @@ async function initializeTestKeys() {
   }
 
   console.log(
-    '\n🎉 Done! Users can now unlock messaging with password: TestPassword123!'
+    '\n🎉 Done! Users can now unlock messaging with password: <test-password-from-your-env-file>'
   );
 }
 

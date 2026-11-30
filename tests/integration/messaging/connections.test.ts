@@ -31,19 +31,19 @@ describe('ConnectionService Integration Tests', () => {
     // Create test users
     const { data: user1 } = await supabaseAdmin.auth.admin.createUser({
       email: 'connection-test-user1@example.com',
-      password: 'TestPassword123!',
+      password: (process.env.TEST_USER_PRIMARY_PASSWORD ?? ''),
       email_confirm: true,
       app_metadata: { e2e: true },
     });
     const { data: user2 } = await supabaseAdmin.auth.admin.createUser({
       email: 'connection-test-user2@example.com',
-      password: 'TestPassword123!',
+      password: (process.env.TEST_USER_PRIMARY_PASSWORD ?? ''),
       email_confirm: true,
       app_metadata: { e2e: true },
     });
     const { data: user3 } = await supabaseAdmin.auth.admin.createUser({
       email: 'connection-test-user3@example.com',
-      password: 'TestPassword123!',
+      password: (process.env.TEST_USER_PRIMARY_PASSWORD ?? ''),
       email_confirm: true,
       app_metadata: { e2e: true },
     });
@@ -333,7 +333,7 @@ describe('ConnectionService Integration Tests', () => {
       // Sign in as test user 1
       const { data: session } = await supabaseAdmin.auth.signInWithPassword({
         email: 'connection-test-user1@example.com',
-        password: 'TestPassword123!',
+        password: (process.env.TEST_USER_PRIMARY_PASSWORD ?? ''),
       });
 
       const authenticatedClient = createClient(

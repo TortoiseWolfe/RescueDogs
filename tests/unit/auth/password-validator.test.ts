@@ -13,7 +13,7 @@ import {
 describe('Password Validator', () => {
   describe('validatePassword', () => {
     it('should accept strong passwords', () => {
-      expect(validatePassword('ValidPass123!').valid).toBe(true);
+      expect(validatePassword((process.env.TEST_USER_PRIMARY_PASSWORD ?? '')).valid).toBe(true);
       expect(validatePassword('Secure@2024').valid).toBe(true);
       expect(validatePassword('MyP@ssw0rd').valid).toBe(true);
     });

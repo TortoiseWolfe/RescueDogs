@@ -11,7 +11,7 @@ import { createClient } from '../../helpers/real-supabase';
 describe('Protected Routes Integration', () => {
   let supabase: ReturnType<typeof createClient>;
   const testEmail = `protected-routes-${Date.now()}@example.com`;
-  const testPassword = 'ValidPass123!';
+  const testPassword = (process.env.TEST_USER_PRIMARY_PASSWORD ?? '');
   let userId: string;
 
   beforeAll(async () => {

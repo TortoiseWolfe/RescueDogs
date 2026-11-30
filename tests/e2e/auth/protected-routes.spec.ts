@@ -20,12 +20,12 @@ import {
 // Use pre-existing test users (must exist in Supabase)
 const testUser = {
   email: process.env.TEST_USER_PRIMARY_EMAIL || 'test@example.com',
-  password: process.env.TEST_USER_PRIMARY_PASSWORD || 'TestPassword123!',
+  password: process.env.TEST_USER_PRIMARY_PASSWORD || (process.env.TEST_USER_PRIMARY_PASSWORD ?? ''),
 };
 
 const testUser2 = {
   email: process.env.TEST_USER_SECONDARY_EMAIL || 'test2@example.com',
-  password: process.env.TEST_USER_SECONDARY_PASSWORD || 'TestPassword123!',
+  password: process.env.TEST_USER_SECONDARY_PASSWORD || (process.env.TEST_USER_PRIMARY_PASSWORD ?? ''),
 };
 
 // Skip all tests if test users not configured

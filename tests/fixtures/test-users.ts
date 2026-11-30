@@ -68,11 +68,11 @@ export interface TestUser {
 export const TEST_USERS = {
   userA: {
     email: 'test-user-a@rescuedogs.test',
-    password: 'TestPassword123!',
+    password: (process.env.TEST_USER_PRIMARY_PASSWORD ?? ''),
   },
   userB: {
     email: 'test-user-b@rescuedogs.test',
-    password: 'TestPassword456!',
+    password: (process.env.TEST_USER_TERTIARY_PASSWORD ?? ''),
   },
   admin: {
     email: 'test-admin@rescuedogs.test',

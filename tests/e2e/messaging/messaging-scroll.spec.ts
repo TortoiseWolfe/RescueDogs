@@ -9,7 +9,7 @@ import {
 
 // Test user credentials
 const TEST_USER_PASSWORD =
-  process.env.TEST_USER_PRIMARY_PASSWORD || 'TestPassword123!';
+  process.env.TEST_USER_PRIMARY_PASSWORD || (process.env.TEST_USER_PRIMARY_PASSWORD ?? '');
 const PRIMARY_EMAIL = process.env.TEST_USER_PRIMARY_EMAIL;
 
 // Issue #109: T007-T008 needs a thread tall enough to scroll, but the shared

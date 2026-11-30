@@ -11,7 +11,7 @@ import { createClient } from '../../helpers/real-supabase';
 describe('Supabase Auth Sign-Out Contract', () => {
   let supabase: ReturnType<typeof createClient>;
   const testEmail = `signout-test-${Date.now()}@example.com`;
-  const testPassword = 'ValidPass123!';
+  const testPassword = (process.env.TEST_USER_PRIMARY_PASSWORD ?? '');
 
   beforeEach(async () => {
     supabase = createClient();
