@@ -15,7 +15,7 @@
 export const TEST_EMAIL =
   process.env.TEST_USER_PRIMARY_EMAIL || 'test@example.com';
 export const TEST_PASSWORD =
-  process.env.TEST_USER_PRIMARY_PASSWORD || 'TestPassword123!';
+  process.env.TEST_USER_PRIMARY_PASSWORD || (process.env.TEST_USER_PRIMARY_PASSWORD ?? '');
 
 /**
  * Secondary test user - configurable for email verification tests
@@ -30,7 +30,7 @@ export const TEST_PASSWORD_SECONDARY = process.env.TEST_USER_SECONDARY_PASSWORD;
 export const TEST_EMAIL_TERTIARY =
   process.env.TEST_USER_TERTIARY_EMAIL || 'test-user-b@example.com';
 export const TEST_PASSWORD_TERTIARY =
-  process.env.TEST_USER_TERTIARY_PASSWORD || 'TestPassword456!';
+  process.env.TEST_USER_TERTIARY_PASSWORD || (process.env.TEST_USER_TERTIARY_PASSWORD ?? '');
 export const TEST_USERNAME_TERTIARY = 'testuser-b';
 
 /**
