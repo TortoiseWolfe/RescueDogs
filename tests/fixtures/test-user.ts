@@ -14,14 +14,14 @@
  */
 export const TEST_EMAIL =
   process.env.TEST_USER_PRIMARY_EMAIL || 'test@example.com';
-export const TEST_PASSWORD =
-  process.env.TEST_USER_PRIMARY_PASSWORD || 'TestPassword123!';
+export const (process.env.TEST_USER_PRIMARY_PASSWORD ?? '') =
+  process.env.TEST_USER_PRIMARY_PASSWORD || (process.env.TEST_USER_PRIMARY_PASSWORD ?? '');
 
 /**
  * Secondary test user - configurable for email verification tests
  */
 export const TEST_EMAIL_SECONDARY = process.env.TEST_USER_SECONDARY_EMAIL;
-export const TEST_PASSWORD_SECONDARY = process.env.TEST_USER_SECONDARY_PASSWORD;
+export const (process.env.TEST_USER_PRIMARY_PASSWORD ?? '')_SECONDARY = process.env.TEST_USER_SECONDARY_PASSWORD;
 
 /**
  * Tertiary test user - for messaging E2E tests (Feature 024)
@@ -29,8 +29,8 @@ export const TEST_PASSWORD_SECONDARY = process.env.TEST_USER_SECONDARY_PASSWORD;
  */
 export const TEST_EMAIL_TERTIARY =
   process.env.TEST_USER_TERTIARY_EMAIL || 'test-user-b@example.com';
-export const TEST_PASSWORD_TERTIARY =
-  process.env.TEST_USER_TERTIARY_PASSWORD || 'TestPassword456!';
+export const (process.env.TEST_USER_PRIMARY_PASSWORD ?? '')_TERTIARY =
+  process.env.TEST_USER_TERTIARY_PASSWORD || (process.env.TEST_USER_TERTIARY_PASSWORD ?? '');
 export const TEST_USERNAME_TERTIARY = 'testuser-b';
 
 /**
@@ -38,7 +38,7 @@ export const TEST_USERNAME_TERTIARY = 'testuser-b';
  * @returns true if both email and password are set
  */
 export function hasSecondaryUser(): boolean {
-  return !!(TEST_EMAIL_SECONDARY && TEST_PASSWORD_SECONDARY);
+  return !!(TEST_EMAIL_SECONDARY && (process.env.TEST_USER_PRIMARY_PASSWORD ?? '')_SECONDARY);
 }
 
 /**
@@ -46,7 +46,7 @@ export function hasSecondaryUser(): boolean {
  * @returns true if both email and password are set
  */
 export function hasTertiaryUser(): boolean {
-  return !!(TEST_EMAIL_TERTIARY && TEST_PASSWORD_TERTIARY);
+  return !!(TEST_EMAIL_TERTIARY && (process.env.TEST_USER_PRIMARY_PASSWORD ?? '')_TERTIARY);
 }
 
 /**

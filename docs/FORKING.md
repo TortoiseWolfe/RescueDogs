@@ -123,9 +123,9 @@ These enable full E2E test coverage:
 ```
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 TEST_USER_PRIMARY_EMAIL=person35@example.com
-TEST_USER_PRIMARY_PASSWORD=TestPassword123!
+TEST_USER_PRIMARY_PASSWORD=<test-password-from-your-env-file>
 TEST_USER_SECONDARY_EMAIL=person36@example.com
-TEST_USER_SECONDARY_PASSWORD=TestPassword456!
+TEST_USER_SECONDARY_PASSWORD=<test-password-from-your-env-file>
 TEST_USER_TERTIARY_EMAIL=person37@example.com
 TEST_USER_TERTIARY_PASSWORD=TestPassword789!
 TEST_EMAIL_DOMAIN=person32@example.com

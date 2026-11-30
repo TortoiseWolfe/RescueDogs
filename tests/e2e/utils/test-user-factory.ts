@@ -19,6 +19,7 @@ import {
   isSupabaseCaptchaEnforced,
 } from '../../fixtures/captcha-auth';
 import { waitForCaptchaIfPresent } from './captcha-ui';
+import { TEST_PASSWORD } from '../../helpers/test-password';
 
 /**
  * Email domain for test users.
@@ -456,7 +457,7 @@ export function generateTestEmail(prefix = 'e2e-test'): string {
 /**
  * Default test password that meets Supabase requirements
  */
-export const DEFAULT_TEST_PASSWORD = 'TestPassword123!';
+export const DEFAULT_TEST_PASSWORD = TEST_PASSWORD;
 
 /**
  * Dismiss the cookie consent banner ("Accept All" button) if visible.
@@ -604,7 +605,7 @@ export async function handleReAuthModal(
   password?: string
 ): Promise<boolean> {
   const testPassword =
-    password || process.env.TEST_USER_PRIMARY_PASSWORD || 'TestPassword123!';
+    password || process.env.TEST_USER_PRIMARY_PASSWORD || TEST_PASSWORD;
 
   // Check if the CURRENT user's private key is in IndexedDB. After the
   // batch 7c migration, keys live in MessagingDB.messaging_private_keys
@@ -826,7 +827,7 @@ export async function handleReAuthModal(
  */
 export async function handleEncryptionSetup(
   page: Page,
-  _messagingPassword = 'TestMessaging123!'
+  _messagingPassword = TEST_PASSWORD
 ): Promise<boolean> {
   if (page.url().includes('/messages/setup')) {
     await page.waitForURL(/\/messages(?!\/setup)/, { timeout: 30000 });

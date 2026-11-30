@@ -7,11 +7,12 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createClient } from '../../helpers/real-supabase';
+import { TEST_PASSWORD } from '../../helpers/test-password';
 
 describe('Supabase Auth Sign-Out Contract', () => {
   let supabase: ReturnType<typeof createClient>;
   const testEmail = `signout-test-${Date.now()}@example.com`;
-  const testPassword = 'ValidPass123!';
+  const testPassword = TEST_PASSWORD;
 
   beforeEach(async () => {
     supabase = createClient();
