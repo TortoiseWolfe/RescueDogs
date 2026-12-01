@@ -10,7 +10,7 @@
  * Passwords are read from environment variables:
  *   - TEST_USER_PRIMARY_PASSWORD (default: <test-password-from-your-env-file>)
  *   - TEST_USER_SECONDARY_PASSWORD (default: <test-password-from-your-env-file>)
- *   - TEST_USER_TERTIARY_PASSWORD (default: TestPassword789!)
+ *   - TEST_USER_TERTIARY_PASSWORD (default: <test-password-from-your-env-file>)
  *
  * Usage: docker compose exec rescuedogs pnpm exec tsx scripts/seed-test-users.ts
  * Environment: Requires NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY

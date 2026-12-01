@@ -127,7 +127,7 @@ TEST_USER_PRIMARY_PASSWORD=<test-password-from-your-env-file>
 TEST_USER_SECONDARY_EMAIL=person36@example.com
 TEST_USER_SECONDARY_PASSWORD=<test-password-from-your-env-file>
 TEST_USER_TERTIARY_EMAIL=person37@example.com
-TEST_USER_TERTIARY_PASSWORD=TestPassword789!
+TEST_USER_TERTIARY_PASSWORD=<test-password-from-your-env-file>
 TEST_EMAIL_DOMAIN=person32@example.com
 ```
 
