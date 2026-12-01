@@ -48,15 +48,15 @@ describe.skipIf(!hasRlsTestEnvironment())(
     beforeAll(async () => {
       adopter = await createTestUser(
         'rls-app-adopter@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       stranger = await createTestUser(
         'rls-app-stranger@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       staff = await createTestUser(
         'rls-app-staff@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
 
       // Grant shelter membership via service role (no client write path exists)
@@ -90,7 +90,7 @@ describe.skipIf(!hasRlsTestEnvironment())(
     it('adopter can submit an application for an available pet', async () => {
       const client = await createAuthenticatedClient(
         'rls-app-adopter@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       const { data, error } = await client
         .from('applications')
@@ -111,7 +111,7 @@ describe.skipIf(!hasRlsTestEnvironment())(
     it('the submit trigger wrote the initial history row, visible to the adopter', async () => {
       const client = await createAuthenticatedClient(
         'rls-app-adopter@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       const { data, error } = await client
         .from('application_status_history')
@@ -126,7 +126,7 @@ describe.skipIf(!hasRlsTestEnvironment())(
     it('adopter cannot submit an application impersonating someone else', async () => {
       const client = await createAuthenticatedClient(
         'rls-app-adopter@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       const { error } = await client.from('applications').insert({
         adopter_id: stranger.id,
@@ -141,7 +141,7 @@ describe.skipIf(!hasRlsTestEnvironment())(
     it('a stranger sees no applications (tenant isolation)', async () => {
       const client = await createAuthenticatedClient(
         'rls-app-stranger@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       const { data, error } = await client
         .from('applications')
@@ -155,7 +155,7 @@ describe.skipIf(!hasRlsTestEnvironment())(
     it('adopter cannot change status with a direct UPDATE (no policy)', async () => {
       const client = await createAuthenticatedClient(
         'rls-app-adopter@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       const { data } = await client
         .from('applications')
@@ -177,7 +177,7 @@ describe.skipIf(!hasRlsTestEnvironment())(
     it('adopter cannot advance status via the staff RPC', async () => {
       const client = await createAuthenticatedClient(
         'rls-app-adopter@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       const { error } = await client.rpc('advance_application_status', {
         p_application_id: applicationId,
@@ -191,7 +191,7 @@ describe.skipIf(!hasRlsTestEnvironment())(
     it('shelter staff sees the application', async () => {
       const client = await createAuthenticatedClient(
         'rls-app-staff@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       const { data, error } = await client
         .from('applications')
@@ -205,7 +205,7 @@ describe.skipIf(!hasRlsTestEnvironment())(
     it('staff RPC rejects illegal transitions', async () => {
       const client = await createAuthenticatedClient(
         'rls-app-staff@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       const { error } = await client.rpc('advance_application_status', {
         p_application_id: applicationId,
@@ -219,7 +219,7 @@ describe.skipIf(!hasRlsTestEnvironment())(
     it('staff advances legally; note lands in adopter-visible history', async () => {
       const client = await createAuthenticatedClient(
         'rls-app-staff@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       const { data, error } = await client.rpc('advance_application_status', {
         p_application_id: applicationId,
@@ -232,7 +232,7 @@ describe.skipIf(!hasRlsTestEnvironment())(
 
       const adopterClient = await createAuthenticatedClient(
         'rls-app-adopter@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       const { data: history } = await adopterClient
         .from('application_status_history')
@@ -246,7 +246,7 @@ describe.skipIf(!hasRlsTestEnvironment())(
     it('adopter withdraws own application; terminal state locks', async () => {
       const client = await createAuthenticatedClient(
         'rls-app-adopter@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       const { data, error } = await client.rpc('withdraw_application', {
         p_application_id: applicationId,
@@ -265,7 +265,7 @@ describe.skipIf(!hasRlsTestEnvironment())(
     it('adopter profiles are strictly own-row', async () => {
       const adopterClient = await createAuthenticatedClient(
         'rls-app-adopter@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       await adopterClient.from('adopter_profiles').upsert({
         id: adopter.id,
@@ -275,7 +275,7 @@ describe.skipIf(!hasRlsTestEnvironment())(
 
       const strangerClient = await createAuthenticatedClient(
         'rls-app-stranger@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       const { data } = await strangerClient
         .from('adopter_profiles')
@@ -308,15 +308,15 @@ describe.skipIf(!hasRlsTestEnvironment())(
     beforeAll(async () => {
       adopterA = await createTestUser(
         'rls-34-adopter-a@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       adopterB = await createTestUser(
         'rls-34-adopter-b@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       staff = await createTestUser(
         'rls-34-staff@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
 
       const service = createServiceClient();
@@ -348,15 +348,15 @@ describe.skipIf(!hasRlsTestEnvironment())(
     it('rejects a second approval when another adopter is already approved', async () => {
       const clientA = await createAuthenticatedClient(
         'rls-34-adopter-a@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       const clientB = await createAuthenticatedClient(
         'rls-34-adopter-b@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       const staffClient = await createAuthenticatedClient(
         'rls-34-staff@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
 
       const { data: appA, error: errA } = await clientA
@@ -454,11 +454,11 @@ describe.skipIf(!hasRlsTestEnvironment())(
     beforeAll(async () => {
       adopter = await createTestUser(
         'rls-35-adopter@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       staff = await createTestUser(
         'rls-35-staff@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
 
       const service = createServiceClient();
@@ -490,11 +490,11 @@ describe.skipIf(!hasRlsTestEnvironment())(
     it('fall-through after approval returns the pet to available', async () => {
       const adopterClient = await createAuthenticatedClient(
         'rls-35-adopter@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       const staffClient = await createAuthenticatedClient(
         'rls-35-staff@example.com',
-        'RlsTestPassword123!'
+        'Rls<test-password-from-your-env-file>'
       );
       const service = createServiceClient();
 

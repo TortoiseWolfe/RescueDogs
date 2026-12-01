@@ -71,6 +71,9 @@ jobs:
     timeout-minutes: 5
     outputs:
       changed: ${{ steps.check.outputs.changed }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      max_parallel: ${{ steps.plan.outputs.max_parallel }}
+      mode: ${{ steps.plan.outputs.mode }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
@@ -115,6 +118,43 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "no matrix-defining files touched — chromium-only is fine"
           fi
+
+      # Decide which browsers run, and list their shards. Chromium gates every PR and every push;
+      # firefox + webkit run on the cron, workflow_dispatch, a `full-e2e` label, or when the check
+      # above found a matrix-defining file changed (#244, #294). Chromium msg runs as ONE shard
+      # (two concurrent msg shards race on the same user pair); msg-iso is the per-test
+      # fixture-isolation slice at workers=2 and, on chromium only, fails on a flaky retry (#126).
+      - name: Choose the browsers and build the shard list
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          CHANGED: ${{ steps.check.outputs.changed }}
+        run: |
+          python3 -I - <<'PY'
+          import json, os
+          labels = json.loads(os.environ["LABELS"] or "null") or []
+          full = (
+              os.environ["EVENT"] in ("schedule", "workflow_dispatch")
+              or "full-e2e" in labels
+              or os.environ["CHANGED"] == "true"
+          )
+          browsers = ["chromium", "firefox", "webkit"] if full else ["chromium"]
+          matrix = []
+          for b in browsers:
+              matrix.append({"project": b + "-msg", "browser": b, "shard": "1/1"})
+              iso = {"project": b + "-msg-iso", "browser": b, "shard": "1/1", "workers": 2}
+              if b == "chromium":
+                  iso["failOnFlaky"] = True
+              matrix.append(iso)
+              for i in range(1, 7):
+                  matrix.append({"project": b + "-gen", "browser": b, "shard": str(i) + "/6"})
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write("matrix=" + json.dumps(matrix, separators=(",", ":")) + "\n")
+              out.write("max_parallel=" + ("6" if full else "2") + "\n")
+              out.write("mode=" + ("full" if full else "chromium") + "\n")
+          print("browsers:", ",".join(browsers), "| shards:", len(matrix))
+          PY
 
   # ============================================
   # STEP 1: Build once, cache for all shards
@@ -419,51 +459,19 @@ jobs:
   e2e:
     name: E2E (${{ matrix.project }} ${{ matrix.shard }})
     runs-on: ubuntu-24.04
-    needs: [smoke, rate-limiting]
+    needs: [smoke, rate-limiting, ci-config-changed]
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      # Lever 1: the 3 browser jobs now run CONCURRENTLY (the firefox/webkit
-      # `needs:` chain was dropped — #116 per-test fixture isolation removed the
-      # cross-test data races the serialization protected against). max-parallel
-      # is 2 (not 3) so peak concurrent Supabase load is 2 shards × 3 browsers = 6,
-      # half the historically-dangerous 9 that overwhelmed the free tier
-      # ("Sign-in failed: Request rate limit reached" on webkit). Validated via
-      # workflow_dispatch before merge; if rate limits recur, restore one `needs:`
-      # (re-serialize webkit) rather than raising max-parallel.
-      max-parallel: 2
+      # The shards come from the `plan` step of ci-config-changed. Chromium always runs;
+      # firefox and webkit are in the list only on the weekly cron, workflow_dispatch, a PR
+      # labelled `full-e2e`, or a PR that edits this file or playwright.config.ts. A browser
+      # that is not wanted has no job at all, so a pull request shows no skipped placeholder
+      # checks named `E2E (${{ matrix.project }} ${{ matrix.shard }})`.
+      # max-parallel is 2 for a chromium-only run and 6 for the full matrix (2 per browser).
+      max-parallel: ${{ fromJSON(needs.ci-config-changed.outputs.max_parallel) }}
       matrix:
-        include:
-          # ===== CHROMIUM (7 shards) =====
-          # msg runs as a single shard, not 2, because two concurrent msg
-          # shards hit the same shared user-pair + conversation and race
-          # each other's beforeAll `messages.delete()`. Serializing the
-          # messaging tests within ONE shard per browser eliminates the
-          # cross-shard data race we spent 9 rounds patching piecemeal.
-          - { project: chromium-msg, browser: chromium, shard: 1/1 }
-          # #116 Phase 2 — per-test fixture-isolation specs run as their OWN
-          # parallel slice at workers>1 (each test owns its data; no shared-user
-          # race). This is the CI validation gate: prove the cloud free-tier
-          # sustains parallel signups before converting the rest. workers:2 is
-          # conservative — raise only after this proves green & flake-free.
-          # failOnFlaky: a test that fails then passes on retry is reported as
-          # "flaky" and the job still goes GREEN. That is exactly how #126 hid —
-          # run 30968387198 was a green msg-iso with 3 flaky delivery failures
-          # masking a real key-rotation bug. This slice is now proven flake-free
-          # (0 flaky across two consecutive runs), so hold it to that standard.
-          - {
-              project: chromium-msg-iso,
-              browser: chromium,
-              shard: 1/1,
-              workers: 2,
-              failOnFlaky: true,
-            }
-          - { project: chromium-gen, browser: chromium, shard: 1/6 }
-          - { project: chromium-gen, browser: chromium, shard: 2/6 }
-          - { project: chromium-gen, browser: chromium, shard: 3/6 }
-          - { project: chromium-gen, browser: chromium, shard: 4/6 }
-          - { project: chromium-gen, browser: chromium, shard: 5/6 }
-          - { project: chromium-gen, browser: chromium, shard: 6/6 }
+        include: ${{ fromJSON(needs.ci-config-changed.outputs.matrix) }}
 
     steps:
       - name: Checkout code
@@ -546,6 +554,18 @@ jobs:
           SKIP_WEBSERVER: true
           BASE_URL: http://localhost:3000
         run: pnpm exec playwright test --project=setup --reporter=list --timeout=180000
+
+      # #564: WebKit sometimes dies with "WebKit encountered an internal error".
+      # Sample the runner's memory every 5 seconds while the tests run, so the
+      # report step after the tests can say whether the runner ran short.
+      - name: Sample runner memory during the run
+        if: matrix.browser != 'chromium'
+        run: |
+          nohup bash -c 'while true; do
+            echo "$(date +%T) $(free -m | awk "/^Mem:/ {print \$3, \$7}") $(pgrep -fc ms-playwright || true)" >> "$RUNNER_TEMP/memlog.txt"
+            sleep 5
+          done' > /dev/null 2>&1 &
+          echo "memory sampler started"
 
       - name: Run E2E tests (${{ matrix.project }} ${{ matrix.shard }})
         env:
@@ -584,346 +604,8 @@ jobs:
             --no-deps \
             $WORKERS_FLAG $FLAKY_FLAG
 
-      - name: Upload blob report
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: blob-report-${{ matrix.project }}-${{ strategy.job-index }}
-          path: blob-report/
-          retention-days: 1
-
-  # ============================================
-  # STEP 5b: Firefox E2E (runs concurrently with chromium + webkit — Lever 1)
-  # ============================================
-  e2e-firefox:
-    name: E2E (${{ matrix.project }} ${{ matrix.shard }})
-    runs-on: ubuntu-24.04
-    # Lever 1: depends only on the build/auth artifacts (same as e2e/chromium),
-    # NOT on the chromium job — so all 3 browsers run in parallel.
-    needs: [smoke, rate-limiting, ci-config-changed]
-    # Lever 2 (#294): chromium gates every PR *and* every push to main; firefox
-    # + webkit run on the weekly cron and workflow_dispatch. Pushes to main used
-    # to run all 24 shards, which was 71% of all shard-runs and the reason Supabase
-    # egress hit 108% of the free quota in the 26 Jul–25 Aug cycle. Dropping them
-    # to chromium cuts shard-runs 44% and takes egress to 58% at the same merge
-    # rate. E2E is deliberately not a required check and deploy.yml does not
-    # depend on it, so this gates nothing.
-    #
-    # A PR touching WebKit/Firefox-sensitive code can still opt in with the
-    # `full-e2e` label (e.g. messaging error-string handling — see the real Safari
-    # "Load failed" retry bug fixed in commit 7fb7563), and any PR that edits the
-    # browser matrix opts itself in via ci-config-changed above (#244).
-    #
-    # The cost: a cross-browser regression merged on a Tuesday is not seen until
-    # the Monday 06:00 UTC cron. Use the label when that matters.
-    if: >-
-      needs.smoke.result == 'success' &&
-      needs['rate-limiting'].result == 'success' &&
-      (github.event_name == 'schedule' ||
-       github.event_name == 'workflow_dispatch' ||
-       contains(github.event.pull_request.labels.*.name, 'full-e2e') ||
-       needs['ci-config-changed'].outputs.changed == 'true')
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      # Lever 1: max-parallel 2 (was 3) — browsers now run concurrently, so the
-      # per-browser cap is lower to keep peak Supabase load at 6 shards, not 9.
-      max-parallel: 2
-      matrix:
-        include:
-          # msg runs as a single shard (see chromium matrix note above).
-          - { project: firefox-msg, browser: firefox, shard: 1/1 }
-          # #116 Phase 2 — per-test fixture-isolation slice at workers>1.
-          - {
-              project: firefox-msg-iso,
-              browser: firefox,
-              shard: 1/1,
-              workers: 2,
-            }
-          - { project: firefox-gen, browser: firefox, shard: 1/6 }
-          - { project: firefox-gen, browser: firefox, shard: 2/6 }
-          - { project: firefox-gen, browser: firefox, shard: 3/6 }
-          - { project: firefox-gen, browser: firefox, shard: 4/6 }
-          - { project: firefox-gen, browser: firefox, shard: 5/6 }
-          - { project: firefox-gen, browser: firefox, shard: 6/6 }
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v5
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: 10.16.1
-      - name: Setup Node.js
-        uses: actions/setup-node@v5
-        with:
-          node-version: 20.x
-          cache: 'pnpm'
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Local Supabase (start, migrate, seed users and rescue demo)
-        uses: ./.github/actions/local-supabase
-      - name: Install Playwright browsers
-        env:
-          BROWSER: ${{ matrix.browser }}
-        run: |
-          for i in 1 2 3; do
-            pnpm exec playwright install --with-deps "$BROWSER" chromium && break
-            echo "Retry $i: $BROWSER install failed, retrying in 10s..."
-            sleep 10
-          done
-      - name: Download build
-        uses: actions/download-artifact@v8
-        with:
-          name: build-output
-          path: out/
-      - name: Start server
-        run: |
-          set -euo pipefail
-          npx serve out -l 3000 > serve.log 2>&1 &
-          SERVE_PID=$!
-          echo "serve started, PID=$SERVE_PID"
-
-          # Brief grace period for the child to spawn; wait-on does the real polling.
-          sleep 2
-
-          # Verify serve didn't already exit (port in use, missing out/, etc.).
-          if ! kill -0 "$SERVE_PID" 2>/dev/null; then
-            echo "::error::serve exited immediately after launch"
-            echo "--- serve.log ---"
-            cat serve.log || true
-            exit 1
-          fi
-
-          # Explicit exit-code propagation. Don't rely on -e interacting cleanly
-          # with backgrounded jobs.
-          if ! npx wait-on http://localhost:3000 --timeout 60000 --verbose; then
-            echo "::error::wait-on timed out — serve never bound to port 3000 within 60s"
-            echo "--- serve.log ---"
-            cat serve.log || true
-            echo "--- listening sockets ---"
-            ss -tlnp 2>/dev/null || netstat -tlnp 2>/dev/null || true
-            echo "--- serve process state ---"
-            ps -fp "$SERVE_PID" 2>/dev/null || echo "serve process $SERVE_PID is gone"
-            echo "--- direct curl attempt ---"
-            curl -v --max-time 5 http://localhost:3000/ 2>&1 || true
-            exit 1
-          fi
-
-          echo "serve is responding on http://localhost:3000"
-        env:
-          CI: true
-      - name: Set up the test users' sessions and messaging keys (own database)
-        env:
-          CI: true
-          AUTH_SETUP_JOB: true
-          SKIP_WEBSERVER: true
-          BASE_URL: http://localhost:3000
-        run: pnpm exec playwright test --project=setup --reporter=list --timeout=180000
-
-      # #564: WebKit sometimes dies with "WebKit encountered an internal error".
-      # Sample the runner's memory every 5 seconds while the tests run, so the
-      # report step after the tests can say whether the runner ran short.
-      - name: Sample runner memory during the run
-        run: |
-          nohup bash -c 'while true; do
-            echo "$(date +%T) $(free -m | awk "/^Mem:/ {print \$3, \$7}") $(pgrep -fc ms-playwright || true)" >> "$RUNNER_TEMP/memlog.txt"
-            sleep 5
-          done' > /dev/null 2>&1 &
-          echo "memory sampler started"
-
-      - name: Run E2E tests
-        env:
-          CI: true
-          SKIP_WEBSERVER: true
-          BASE_URL: http://localhost:3000
-          DEBUG: pw:api
-          PROJECT: ${{ matrix.project }}
-          SHARD: ${{ matrix.shard }}
-          # Per-job worker override (set only for the *-msg-iso slice). Empty
-          # elsewhere → config default (workers:1 on CI). Routed via env.
-          WORKERS: ${{ matrix.workers }}
-        run: |
-          WORKERS_FLAG=""
-          if [ -n "$WORKERS" ]; then
-            WORKERS_FLAG="--workers=$WORKERS"
-          fi
-          pnpm exec playwright test \
-            --project="$PROJECT" \
-            --shard="$SHARD" \
-            --reporter=blob \
-            --trace=on-first-retry \
-            --no-deps \
-            $WORKERS_FLAG
       - name: Report runner memory and out-of-memory kills
-        if: always()
-        run: |
-          echo "columns: time, MB used, MB available, browser processes"
-          if [ -f "$RUNNER_TEMP/memlog.txt" ]; then
-            echo "samples: $(wc -l < "$RUNNER_TEMP/memlog.txt")"
-            echo "lowest available MB: $(awk '{print $3}' "$RUNNER_TEMP/memlog.txt" | sort -n | head -1)"
-            echo "highest used MB: $(awk '{print $2}' "$RUNNER_TEMP/memlog.txt" | sort -n | tail -1)"
-            echo "most browser processes at once: $(awk '{print $4}' "$RUNNER_TEMP/memlog.txt" | sort -n | tail -1)"
-          fi
-          echo "--- out-of-memory lines from the kernel log ---"
-          sudo dmesg 2>/dev/null | grep -i -E "out of memory|oom-kill|killed process" | tail -20 || true
-          echo "--- end ---"
-          free -m
-      - name: Upload blob report
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: blob-report-${{ matrix.project }}-${{ strategy.job-index }}
-          path: blob-report/
-          retention-days: 1
-
-  # ============================================
-  # STEP 5c: WebKit E2E (runs concurrently with chromium + firefox — Lever 1)
-  # ============================================
-  e2e-webkit:
-    name: E2E (${{ matrix.project }} ${{ matrix.shard }})
-    runs-on: ubuntu-24.04
-    # Lever 1: depends only on build/auth artifacts, NOT firefox — all 3 parallel.
-    needs: [smoke, rate-limiting, ci-config-changed]
-    # Lever 2 (#294): see e2e-firefox above — skipped on PRs *and* on pushes to
-    # main (chromium gates both); runs on the weekly cron, workflow_dispatch, the
-    # `full-e2e` label, and any PR that edits the browser matrix.
-    if: >-
-      needs.smoke.result == 'success' &&
-      needs['rate-limiting'].result == 'success' &&
-      (github.event_name == 'schedule' ||
-       github.event_name == 'workflow_dispatch' ||
-       contains(github.event.pull_request.labels.*.name, 'full-e2e') ||
-       needs['ci-config-changed'].outputs.changed == 'true')
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      # Lever 1: max-parallel 2 (was 3) — browsers now run concurrently, so the
-      # per-browser cap is lower to keep peak Supabase load at 6 shards, not 9.
-      max-parallel: 2
-      matrix:
-        include:
-          # msg runs as a single shard (see chromium matrix note above).
-          - { project: webkit-msg, browser: webkit, shard: 1/1 }
-          # #116 Phase 2 — per-test fixture-isolation slice at workers>1.
-          - { project: webkit-msg-iso, browser: webkit, shard: 1/1, workers: 2 }
-          - { project: webkit-gen, browser: webkit, shard: 1/6 }
-          - { project: webkit-gen, browser: webkit, shard: 2/6 }
-          - { project: webkit-gen, browser: webkit, shard: 3/6 }
-          - { project: webkit-gen, browser: webkit, shard: 4/6 }
-          - { project: webkit-gen, browser: webkit, shard: 5/6 }
-          - { project: webkit-gen, browser: webkit, shard: 6/6 }
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v5
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: 10.16.1
-      - name: Setup Node.js
-        uses: actions/setup-node@v5
-        with:
-          node-version: 20.x
-          cache: 'pnpm'
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Local Supabase (start, migrate, seed users and rescue demo)
-        uses: ./.github/actions/local-supabase
-      - name: Install Playwright browsers
-        env:
-          BROWSER: ${{ matrix.browser }}
-        run: |
-          for i in 1 2 3; do
-            pnpm exec playwright install --with-deps "$BROWSER" chromium && break
-            echo "Retry $i: $BROWSER install failed, retrying in 10s..."
-            sleep 10
-          done
-      - name: Download build
-        uses: actions/download-artifact@v8
-        with:
-          name: build-output
-          path: out/
-      - name: Start server
-        run: |
-          set -euo pipefail
-          npx serve out -l 3000 > serve.log 2>&1 &
-          SERVE_PID=$!
-          echo "serve started, PID=$SERVE_PID"
-
-          # Brief grace period for the child to spawn; wait-on does the real polling.
-          sleep 2
-
-          # Verify serve didn't already exit (port in use, missing out/, etc.).
-          if ! kill -0 "$SERVE_PID" 2>/dev/null; then
-            echo "::error::serve exited immediately after launch"
-            echo "--- serve.log ---"
-            cat serve.log || true
-            exit 1
-          fi
-
-          # Explicit exit-code propagation. Don't rely on -e interacting cleanly
-          # with backgrounded jobs.
-          if ! npx wait-on http://localhost:3000 --timeout 60000 --verbose; then
-            echo "::error::wait-on timed out — serve never bound to port 3000 within 60s"
-            echo "--- serve.log ---"
-            cat serve.log || true
-            echo "--- listening sockets ---"
-            ss -tlnp 2>/dev/null || netstat -tlnp 2>/dev/null || true
-            echo "--- serve process state ---"
-            ps -fp "$SERVE_PID" 2>/dev/null || echo "serve process $SERVE_PID is gone"
-            echo "--- direct curl attempt ---"
-            curl -v --max-time 5 http://localhost:3000/ 2>&1 || true
-            exit 1
-          fi
-
-          echo "serve is responding on http://localhost:3000"
-        env:
-          CI: true
-      - name: Set up the test users' sessions and messaging keys (own database)
-        env:
-          CI: true
-          AUTH_SETUP_JOB: true
-          SKIP_WEBSERVER: true
-          BASE_URL: http://localhost:3000
-        run: pnpm exec playwright test --project=setup --reporter=list --timeout=180000
-
-      # #564: WebKit sometimes dies with "WebKit encountered an internal error".
-      # Sample the runner's memory every 5 seconds while the tests run, so the
-      # report step after the tests can say whether the runner ran short.
-      - name: Sample runner memory during the run
-        run: |
-          nohup bash -c 'while true; do
-            echo "$(date +%T) $(free -m | awk "/^Mem:/ {print \$3, \$7}") $(pgrep -fc ms-playwright || true)" >> "$RUNNER_TEMP/memlog.txt"
-            sleep 5
-          done' > /dev/null 2>&1 &
-          echo "memory sampler started"
-
-      - name: Run E2E tests
-        env:
-          CI: true
-          SKIP_WEBSERVER: true
-          BASE_URL: http://localhost:3000
-          DEBUG: pw:api
-          PROJECT: ${{ matrix.project }}
-          SHARD: ${{ matrix.shard }}
-          # Per-job worker override (set only for the *-msg-iso slice). Empty
-          # elsewhere → config default (workers:1 on CI). Routed via env.
-          WORKERS: ${{ matrix.workers }}
-        run: |
-          WORKERS_FLAG=""
-          if [ -n "$WORKERS" ]; then
-            WORKERS_FLAG="--workers=$WORKERS"
-          fi
-          pnpm exec playwright test \
-            --project="$PROJECT" \
-            --shard="$SHARD" \
-            --reporter=blob \
-            --trace=on-first-retry \
-            --no-deps \
-            $WORKERS_FLAG
-      - name: Report runner memory and out-of-memory kills
-        if: always()
+        if: always() && matrix.browser != 'chromium'
         run: |
           echo "columns: time, MB used, MB available, browser processes"
           if [ -f "$RUNNER_TEMP/memlog.txt" ]; then
@@ -950,7 +632,7 @@ jobs:
   report:
     name: Test Report
     runs-on: ubuntu-24.04
-    needs: [e2e, e2e-firefox, e2e-webkit]
+    needs: [e2e, ci-config-changed]
     if: always()
 
     steps:
@@ -991,13 +673,12 @@ jobs:
       - name: Generate summary
         if: always()
         env:
-          # Read the mode off the job that actually ran rather than re-deriving
-          # the gate here — the two drifted apart before (#294).
-          FIREFOX_RESULT: ${{ needs['e2e-firefox'].result }}
+          # The plan step decided the mode; read it rather than re-deriving the gate (#294).
+          MODE: ${{ needs.ci-config-changed.outputs.mode }}
         run: |
           echo "## E2E Test Results" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$FIREFOX_RESULT" = "skipped" ]; then
+          if [ "$MODE" = "chromium" ]; then
             echo "**Chromium only** (8 jobs). Firefox + WebKit run on the weekly Monday cron, on \`workflow_dispatch\`, on PRs labelled \`full-e2e\`, and on any PR that edits the browser matrix." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "**Full matrix**: Chromium + Firefox + WebKit (24 jobs total)" >> "$GITHUB_STEP_SUMMARY"

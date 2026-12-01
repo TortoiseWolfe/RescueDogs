@@ -23,7 +23,7 @@ import { describeOnLocalSupabase } from '../utils/local-supabase';
 // The same admin the contract test uses (seed-test-users.ts creates it);
 // TEST_USER_PRIMARY_EMAIL stays a genuine non-admin.
 const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || 'admin@rescuedogs.com';
-const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || 'AdminPassword123!';
+const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || (process.env.SEED_ADMIN_PASSWORD ?? '');
 
 // Next.js basePath — empty when served at the root (local dev and the E2E build)
 const BP = process.env.NEXT_PUBLIC_BASE_PATH || '';

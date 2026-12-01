@@ -20,6 +20,7 @@ import { createClient } from '../../helpers/real-supabase';
 import { validateAvatarFile } from '@/lib/avatar/validation';
 import { createCroppedImage } from '@/lib/avatar/image-processing';
 import { uploadAvatar, removeAvatar } from '@/lib/avatar/upload';
+import { TEST_PASSWORD } from '../../helpers/test-password';
 
 describe('Avatar Upload Integration Flow', () => {
   const supabase = createClient();
@@ -30,7 +31,7 @@ describe('Avatar Upload Integration Flow', () => {
     // Sign in test user
     const testEmail = process.env.TEST_USER_PRIMARY_EMAIL || 'test@example.com';
     const testPassword =
-      process.env.TEST_USER_PRIMARY_PASSWORD || 'TestPassword123!';
+      process.env.TEST_USER_PRIMARY_PASSWORD || TEST_PASSWORD;
 
     const { data, error } = await supabase.auth.signInWithPassword({
       email: testEmail,
@@ -246,7 +247,7 @@ describe('Avatar Upload Integration Flow', () => {
     // Re-authenticate for cleanup
     const testEmail = process.env.TEST_USER_PRIMARY_EMAIL || 'test@example.com';
     const testPassword =
-      process.env.TEST_USER_PRIMARY_PASSWORD || 'TestPassword123!';
+      process.env.TEST_USER_PRIMARY_PASSWORD || TEST_PASSWORD;
     await supabase.auth.signInWithPassword({
       email: testEmail,
       password: testPassword,
