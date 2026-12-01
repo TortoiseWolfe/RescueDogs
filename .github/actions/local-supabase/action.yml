@@ -33,7 +33,12 @@ runs:
         # .env.local-supabase is tracked and holds only the public demo keys.
         cp .env.local-supabase .env
         sed -i 's|host\.docker\.internal|localhost|g' .env
-        grep -E '^(NEXT_PUBLIC_SUPABASE_ANON_KEY|SUPABASE_SERVICE_ROLE_KEY|TEST_USER_)' .env.local-supabase >> "$GITHUB_ENV"
+        # Password lines are left out on purpose: no password literal may exist in a
+        # tracked file (TortoiseWolfe/ScriptHammer#1550), so the user seed step below makes
+        # a fresh one per run.
+        grep -E '^(NEXT_PUBLIC_SUPABASE_ANON_KEY|SUPABASE_SERVICE_ROLE_KEY|TEST_USER_)' .env.local-supabase \
+          | grep -v -E '^TEST_USER_[A-Z_]*PASSWORD=' >> "$GITHUB_ENV"
+        sed -i '/^\(export \)\{0,1\}TEST_USER_[A-Z_]*PASSWORD=/d' .env
         {
           echo "NEXT_PUBLIC_SUPABASE_URL=http://localhost:54321"
           echo "E2E_MAIL_SINK_DOMAIN=sink.example.test"
@@ -88,7 +93,19 @@ runs:
     - name: Seed the E2E users
       if: inputs.start-stack == 'true'
       shell: bash
-      run: pnpm exec tsx scripts/seed-test-users.ts
+      run: |
+        set -euo pipefail
+        # Each password is generated for this run only and masked BEFORE it reaches
+        # $GITHUB_ENV (GitHub only hides stored repository secrets). The stack is
+        # throwaway, so nothing outlives the job, and the later steps and the tests
+        # read the same values from the environment.
+        for v in SEED_ADMIN_PASSWORD TEST_USER_PRIMARY_PASSWORD TEST_USER_SECONDARY_PASSWORD TEST_USER_TERTIARY_PASSWORD; do
+          pw=$(openssl rand -base64 32)
+          echo "::add-mask::$pw"
+          echo "$v=$pw" >> "$GITHUB_ENV"
+          export "$v=$pw"
+        done
+        pnpm exec tsx scripts/seed-test-users.ts
 
     - name: Seed the admin demo data
       if: inputs.start-stack == 'true' && inputs.admin-demo == 'true'
