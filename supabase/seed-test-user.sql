@@ -29,7 +29,7 @@ VALUES (
   gen_random_uuid(),
   '00000000-0000-0000-0000-000000000000',
   'test@example.com',
-  crypt('<test-password-from-your-env-file>', gen_salt('bf')),  -- Hashed password using bcrypt
+  crypt(gen_random_uuid()::text, gen_salt('bf')),  -- Unusable placeholder; the real password comes from the env file via the seeder
   now(),  -- Email already confirmed
   now(),
   now(),
