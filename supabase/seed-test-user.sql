@@ -1,5 +1,5 @@
 -- Seed Test User for Contract Tests
--- Creates: test@example.com / TestPassword123!
+-- Creates: test@example.com / <test-password-from-your-env-file>
 -- Email is already confirmed (bypasses verification requirement)
 -- Safe to run multiple times (deletes and recreates user)
 
@@ -29,7 +29,7 @@ VALUES (
   gen_random_uuid(),
   '00000000-0000-0000-0000-000000000000',
   'test@example.com',
-  crypt('TestPassword123!', gen_salt('bf')),  -- Hashed password using bcrypt
+  crypt(gen_random_uuid()::text, gen_salt('bf')),  -- Unusable placeholder; the real password comes from the env file via the seeder
   now(),  -- Email already confirmed
   now(),
   now(),

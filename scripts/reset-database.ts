@@ -312,10 +312,10 @@ async function main() {
   console.log('Test credentials:');
   console.log(`  Admin:    admin@rescuedogs.com (RescueDogs)`);
   console.log(
-    `  Primary:  test@example.com / ${process.env.TEST_USER_PRIMARY_PASSWORD || 'TestPassword123!'}`
+    `  Primary:  test@example.com / ${process.env.TEST_USER_PRIMARY_PASSWORD || (process.env.TEST_USER_PRIMARY_PASSWORD ?? '')}`
   );
   console.log(
-    `  Tertiary: test-user-b@example.com / ${process.env.TEST_USER_TERTIARY_PASSWORD || 'TestPassword456!'}`
+    `  Tertiary: test-user-b@example.com / ${process.env.TEST_USER_TERTIARY_PASSWORD || (process.env.TEST_USER_TERTIARY_PASSWORD ?? '')}`
   );
   console.log('');
 }

@@ -5,16 +5,17 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/supabase/types';
+import { TEST_PASSWORD } from '../../../tests/helpers/test-password';
 
 // Test users from seed-test-user.sql
 const TEST_USER_A = {
   email: process.env.TEST_USER_PRIMARY_EMAIL || 'test@example.com',
-  password: process.env.TEST_USER_PRIMARY_PASSWORD || 'TestPassword123!',
+  password: process.env.TEST_USER_PRIMARY_PASSWORD || TEST_PASSWORD,
 };
 
 const TEST_USER_B = {
   email: process.env.TEST_USER_SECONDARY_EMAIL || 'test2@example.com',
-  password: process.env.TEST_USER_SECONDARY_PASSWORD || 'TestPassword123!',
+  password: process.env.TEST_USER_SECONDARY_PASSWORD || TEST_PASSWORD,
 };
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;

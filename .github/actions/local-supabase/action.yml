@@ -33,10 +33,9 @@ runs:
         # .env.local-supabase is tracked and holds only the public demo keys.
         cp .env.local-supabase .env
         sed -i 's|host\.docker\.internal|localhost|g' .env
-        # The test-user password lines are left out on purpose, so the CI run never
-        # relies on a password literal from a tracked file (TortoiseWolfe/ScriptHammer#1550);
-        # the user seed step below makes a fresh one per run. Removing the lines from
-        # .env.local-supabase itself is a separate change.
+        # Password lines are left out on purpose: no password literal may exist in a
+        # tracked file (TortoiseWolfe/ScriptHammer#1550), so the user seed step below makes
+        # a fresh one per run.
         grep -E '^(NEXT_PUBLIC_SUPABASE_ANON_KEY|SUPABASE_SERVICE_ROLE_KEY|TEST_USER_)' .env.local-supabase \
           | grep -v -E '^TEST_USER_[A-Z_]*PASSWORD=' >> "$GITHUB_ENV"
         sed -i '/^\(export \)\{0,1\}TEST_USER_[A-Z_]*PASSWORD=/d' .env
@@ -99,11 +98,8 @@ runs:
         # Each password is generated for this run only and masked BEFORE it reaches
         # $GITHUB_ENV (GitHub only hides stored repository secrets). The stack is
         # throwaway, so nothing outlives the job, and the later steps and the tests
-        # read the same values from the environment. The admin password is not
-        # generated here: scripts/seed-test-users.ts still creates the admin with its
-        # own fixed value and the admin tests read that same value, so randomising it
-        # needs the seed script and the tests changed together.
-        for v in TEST_USER_PRIMARY_PASSWORD TEST_USER_SECONDARY_PASSWORD TEST_USER_TERTIARY_PASSWORD; do
+        # read the same values from the environment.
+        for v in SEED_ADMIN_PASSWORD TEST_USER_PRIMARY_PASSWORD TEST_USER_SECONDARY_PASSWORD TEST_USER_TERTIARY_PASSWORD; do
           pw=$(openssl rand -base64 32)
           echo "::add-mask::$pw"
           echo "$v=$pw" >> "$GITHUB_ENV"
