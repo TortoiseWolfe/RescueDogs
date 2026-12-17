@@ -29,6 +29,7 @@ describe('applicationForHeroCard', () => {
   it('keeps an application even when the account is also shelter staff', () => {
     const submitted = {
       id: 'app-1',
+      status: 'submitted' as const,
       status_changed_at: '2026-11-12T00:00:00.000Z',
       pets: { name: 'Dallys' },
     };
@@ -38,15 +39,43 @@ describe('applicationForHeroCard', () => {
   it('skips an application whose pet embed is missing', () => {
     const missingPet = {
       id: 'orphan',
+      status: 'submitted' as const,
       status_changed_at: '2026-11-13T00:00:00.000Z',
       pets: null,
     };
     const withPet = {
       id: 'real',
+      status: 'submitted' as const,
       status_changed_at: '2026-11-12T00:00:00.000Z',
       pets: { name: 'Duke-a-Roni' },
     };
     expect(applicationForHeroCard([missingPet, withPet])?.id).toBe('real');
+  });
+
+  it('prefers an open application over one closed more recently', () => {
+    const closedLater = {
+      id: 'closed',
+      status: 'not_selected' as const,
+      status_changed_at: '2026-11-14T00:00:00.000Z',
+      pets: { name: 'Biscuit' },
+    };
+    const stillOpen = {
+      id: 'open',
+      status: 'reference_check' as const,
+      status_changed_at: '2026-11-10T00:00:00.000Z',
+      pets: { name: 'Dallys' },
+    };
+    expect(applicationForHeroCard([closedLater, stillOpen])?.id).toBe('open');
+  });
+
+  it('falls back to a closed application when none is open', () => {
+    const closed = {
+      id: 'closed',
+      status: 'withdrawn' as const,
+      status_changed_at: '2026-11-14T00:00:00.000Z',
+      pets: { name: 'Biscuit' },
+    };
+    expect(applicationForHeroCard([closed])?.id).toBe('closed');
   });
 });
 
@@ -81,6 +110,20 @@ describe('heroStatusSteps', () => {
       'Not Selected',
     ]);
     expect(steps.at(-1)?.state).toBe('not_selected');
+  });
+
+  it('does not claim a closed application reached stages it may have skipped', () => {
+    for (const closed of ['not_selected', 'withdrawn'] as const) {
+      const steps = heroStatusSteps(closed);
+      expect(steps.find((step) => step.label === 'Submitted')?.state).toBe(
+        'done'
+      );
+      for (const label of ['Under Review', 'Reference Check', 'Home Visit']) {
+        expect(steps.find((step) => step.label === label)?.state).toBe(
+          'upcoming'
+        );
+      }
+    }
   });
 
   it('marks only Approved in green and the earlier stages done', () => {

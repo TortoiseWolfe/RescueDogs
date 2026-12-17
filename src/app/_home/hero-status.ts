@@ -28,31 +28,52 @@ export function pickLatestApplication<T extends { status_changed_at: string }>(
   );
 }
 
+/** Still waiting on the shelter: Submitted through Home Visit. */
+const OPEN_STATUSES: ReadonlySet<ApplicationStatus> = new Set([
+  'submitted',
+  'under_review',
+  'reference_check',
+  'home_visit',
+]);
+
 /**
  * Homepage card input. A shelter login can also have submitted applications,
  * so membership never hides the card. An application whose pet row is missing
- * is skipped so one bad embed cannot blank the rest.
+ * is skipped so one bad embed cannot blank the rest. Open applications win:
+ * closing one on adoption bumps status_changed_at, and a closed application
+ * must not hide one the adopter is still waiting on.
  */
 export function applicationForHeroCard<
-  T extends { status_changed_at: string; pets: { name: string } | null },
+  T extends {
+    status: ApplicationStatus;
+    status_changed_at: string;
+    pets: { name: string } | null;
+  },
 >(applications: readonly T[]): T | null {
-  return pickLatestApplication(
-    applications.filter((application) => Boolean(application.pets?.name))
+  const withPet = applications.filter((application) =>
+    Boolean(application.pets?.name)
   );
+  const open = withPet.filter((application) =>
+    OPEN_STATUSES.has(application.status)
+  );
+  return pickLatestApplication(open.length > 0 ? open : withPet);
 }
 
 /**
  * Compact pipeline for the homepage card. The full StatusTimeline also
  * renders the update history, which is too tall to sit under the hero
  * buttons, so this keeps the same labels and the same terminal-step swap.
- * Without history, a terminal application marks the earlier stages done.
+ * Without history, a closed application is only known to have been
+ * submitted, so the stages after Submitted stay unfilled.
  */
 export function heroStatusSteps(status: ApplicationStatus): HeroStatusStep[] {
   if (status === 'not_selected' || status === 'withdrawn') {
-    const prior = STATUS_ORDER.slice(0, -1).map((key) => ({
-      label: STATUS_LABELS[key],
-      state: 'done' as const,
-    }));
+    const prior = STATUS_ORDER.slice(0, -1).map(
+      (key, idx): HeroStatusStep => ({
+        label: STATUS_LABELS[key],
+        state: idx === 0 ? 'done' : 'upcoming',
+      })
+    );
     return [...prior, { label: STATUS_LABELS[status], state: status }];
   }
 
