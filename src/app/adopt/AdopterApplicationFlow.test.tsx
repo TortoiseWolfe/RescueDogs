@@ -278,3 +278,94 @@ describe('AdopterApplicationFlow withdrawn answers (#513 / #514)', () => {
     expect(payload.snapshotOmitQuestionIds).toContain('con.phone_secondary');
   });
 });
+
+const hasYardQuestion: ApplicationQuestion = {
+  ...nameQuestion,
+  id: 'yrd.has_yard',
+  category: 'yard',
+  sort_order: 501,
+  wording: 'Do you have a yard?',
+  answer_type: 'yes_no',
+};
+
+const fencedQuestion: ApplicationQuestion = {
+  ...nameQuestion,
+  id: 'yrd.fenced',
+  category: 'yard',
+  sort_order: 502,
+  wording: 'Is the yard fenced?',
+  answer_type: 'choice',
+  choices: ['fully', 'partly', 'no'],
+  show_if: { question: 'yrd.has_yard', in: [true] },
+  is_locked: false,
+};
+
+const fenceDetailsQuestion: ApplicationQuestion = {
+  ...nameQuestion,
+  id: 'yrd.fence_details',
+  category: 'yard',
+  sort_order: 503,
+  wording: 'Describe the fence',
+  answer_type: 'text',
+  show_if: { question: 'yrd.fenced', in: ['fully', 'partly'] },
+  is_locked: false,
+};
+
+describe('AdopterApplicationFlow withdrawn answers two steps down (#590)', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  function renderYardFlow(onSubmit: ReturnType<typeof vi.fn>) {
+    return renderFlow({
+      onSubmit,
+      bank: [
+        nameQuestion,
+        hasYardQuestion,
+        fencedQuestion,
+        fenceDetailsQuestion,
+      ],
+      shownByShelter: new Map([
+        [
+          'shelter-1',
+          ['con.full_name', 'yrd.has_yard', 'yrd.fenced', 'yrd.fence_details'],
+        ],
+      ]),
+      savedAnswers: new Map<string, unknown>([
+        ['con.full_name', 'Dana Adopter'],
+        ['yrd.has_yard', true],
+        ['yrd.fenced', 'fully'],
+        ['yrd.fence_details', '6 ft wood'],
+      ]),
+    });
+  }
+
+  it('hides the fence questions on the form when the adopter answers No to a yard', () => {
+    renderYardFlow(vi.fn());
+    expect(screen.queryByLabelText(/Describe the fence/)).not.toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'No' }));
+
+    expect(screen.queryByLabelText(/Describe the fence/)).toBeNull();
+    expect(screen.queryByText('Is the yard fenced?')).toBeNull();
+  });
+
+  it('sends neither the fence answer nor the fence details after No to a yard', async () => {
+    const onSubmit = vi.fn();
+    renderYardFlow(onSubmit);
+
+    fireEvent.click(screen.getByRole('button', { name: 'No' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review application' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit application' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    const payload = onSubmit.mock.calls[0][0];
+    expect(payload.removeAnswerIds).toEqual(
+      expect.arrayContaining(['yrd.fenced', 'yrd.fence_details'])
+    );
+    expect(payload.snapshotOmitQuestionIds).toEqual(
+      expect.arrayContaining(['yrd.fenced', 'yrd.fence_details'])
+    );
+    expect(payload.answers).not.toHaveProperty('yrd.fence_details');
+  });
+});
