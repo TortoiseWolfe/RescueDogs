@@ -18,11 +18,11 @@
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { describeOnLocalSupabase } from '../utils/local-supabase';
+import { requireAdminPassword } from '../../helpers/admin-password';
 
 // The same admin the contract test uses (seed-test-users.ts creates it);
 // TEST_USER_PRIMARY_EMAIL stays a genuine non-admin.
 const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || 'admin@rescuedogs.com';
-const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || (process.env.SEED_ADMIN_PASSWORD ?? '');
 
 // Next.js basePath — empty in local dev, '/RescueDogs' in CI/prod
 const BP = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -47,7 +47,7 @@ describeOnLocalSupabase('Admin User Pagination E2E', () => {
     });
     const { data, error } = await supabase.auth.signInWithPassword({
       email: ADMIN_EMAIL,
-      password: ADMIN_PASSWORD,
+      password: requireAdminPassword(),
     });
     if (error || !data.session) {
       throw new Error(
