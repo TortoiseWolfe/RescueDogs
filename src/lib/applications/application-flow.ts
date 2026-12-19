@@ -90,6 +90,31 @@ export function matchesShowIf(
   return true;
 }
 
+/**
+ * The answers that still count once every show_if is applied, however long
+ * the chain. matchesShowIf looks one step back, so when "Do you have a yard?"
+ * goes to No it hides "Is it fenced?" but not "Describe the fence", whose own
+ * condition reads the (now hidden) fenced answer. Drop what is hidden, then
+ * look again against what is left, until nothing more drops (#590).
+ */
+export function answersAfterShowIf(
+  questions: readonly ApplicationQuestion[],
+  answers: ReadonlyMap<string, unknown>
+): Map<string, unknown> {
+  const kept = new Map(answers);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const question of questions) {
+      if (kept.has(question.id) && !matchesShowIf(question.show_if, kept)) {
+        kept.delete(question.id);
+        changed = true;
+      }
+    }
+  }
+  return kept;
+}
+
 export interface ApplicationPartition {
   /** Shown questions that already have a reusable saved answer. */
   answered: ApplicationQuestion[];
