@@ -48,6 +48,11 @@ export interface ApplicationDetailProps {
 }
 
 const EMPTY_VALUE = 'Not answered';
+// Not questions the applicant skipped: things the page failed to load, so the
+// words must not point the shelter at the applicant (#602).
+const EMAIL_UNAVAILABLE = 'Unavailable';
+const PET_UNAVAILABLE = 'Pet unavailable';
+const UNKNOWN_DATE = 'Unknown date';
 
 const SPECIES_LABELS: Record<PetSpecies, string> = {
   dog: 'Dog',
@@ -93,10 +98,10 @@ function formatAddress(snapshot: Partial<ProfileSnapshot>): string {
 }
 
 function formatDate(iso: string | null | undefined): string {
-  if (!iso) return EMPTY_VALUE;
+  if (!iso) return UNKNOWN_DATE;
   const date = new Date(iso);
   return Number.isNaN(date.getTime())
-    ? EMPTY_VALUE
+    ? UNKNOWN_DATE
     : date.toLocaleDateString('en-US', {
         year: 'numeric',
         month: 'short',
@@ -230,7 +235,7 @@ export default function ApplicationDetail({
           )}
           <div className="min-w-0 flex-1">
             <h2 id={petHeadingId} className="card-title">
-              {pet?.name ?? EMPTY_VALUE}
+              {pet?.name ?? PET_UNAVAILABLE}
             </h2>
             {petSubtitle && <p className="text-sm opacity-70">{petSubtitle}</p>}
             {applicantLabel !== EMPTY_VALUE && (
@@ -315,7 +320,9 @@ export default function ApplicationDetail({
             <Field label="Full name" value={textOrDash(snapshot.full_name)} />
             <Field
               label="Email"
-              value={textOrDash(applicantEmail)}
+              value={
+                applicantEmail?.trim() ? applicantEmail : EMAIL_UNAVAILABLE
+              }
               wide={Boolean(applicantEmail)}
             />
             <Field label="Phone" value={textOrDash(snapshot.phone)} />
