@@ -427,6 +427,32 @@ export function GlobalNav() {
               </Link>
             </div>
 
+            {/* Role titles sit on the page center, placed against the sticky
+                header. They stay inside the Main nav, before the right-side
+                chrome, so Tab order matches what is drawn. The bar ignores
+                clicks so the logo and right-side icons stay usable. */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-10 hidden h-16 items-center justify-center lg:flex">
+              <div className="pointer-events-auto flex min-h-11 items-center gap-1 px-2">
+                <RoleDropdown
+                  prefixWord="Browse"
+                  accentWord="Pets"
+                  links={browseMenuLinks}
+                  // 1px right of the old mr-2 / -ml-1 optical gap.
+                  className="mr-[7px] -ml-[3px]"
+                />
+                <RoleDropdown
+                  prefixWord="For"
+                  accentWord="Adopters"
+                  links={desktopAdopterLinks}
+                />
+                <RoleDropdown
+                  prefixWord="For"
+                  accentWord="Shelters"
+                  links={desktopShelterLinks}
+                />
+              </div>
+            </div>
+
             {/* Orange chrome — flush right; hamburger left of theme (#132). */}
             <div
               className={`ml-auto flex h-full shrink-0 items-center justify-end sm:gap-1.5 lg:gap-2.5 lg:pr-2 lg:pl-6 ${chromeCompact ? 'gap-0.5' : 'gap-1'}`}
@@ -810,29 +836,6 @@ export function GlobalNav() {
             </div>
           </div>
         </nav>
-        {/* Role titles sit on the page center. The bar ignores clicks so the
-            logo and right-side icons stay usable. */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 hidden h-16 items-center justify-center lg:flex">
-          <div className="pointer-events-auto flex min-h-11 items-center gap-1 px-2">
-            <RoleDropdown
-              prefixWord="Browse"
-              accentWord="Pets"
-              links={browseMenuLinks}
-              // 1px right of the old mr-2 / -ml-1 optical gap.
-              className="mr-[7px] -ml-[3px]"
-            />
-            <RoleDropdown
-              prefixWord="For"
-              accentWord="Adopters"
-              links={desktopAdopterLinks}
-            />
-            <RoleDropdown
-              prefixWord="For"
-              accentWord="Shelters"
-              links={desktopShelterLinks}
-            />
-          </div>
-        </div>
       </header>
 
       {messagesSignInOpen && (
