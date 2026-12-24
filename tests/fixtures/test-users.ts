@@ -10,7 +10,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/supabase/types';
 import { obtainAuthSession } from './captcha-auth';
-import { TEST_PASSWORD } from '../helpers/test-password';
+import { STRONG_TEST_PASSWORD } from '../helpers/test-password';
 
 // Test configuration — read without non-null assertion so we can gate
 // cleanly when infra is absent rather than failing with an opaque
@@ -69,15 +69,15 @@ export interface TestUser {
 export const TEST_USERS = {
   userA: {
     email: 'test-user-a@rescuedogs.test',
-    password: TEST_PASSWORD,
+    password: STRONG_TEST_PASSWORD,
   },
   userB: {
     email: 'test-user-b@rescuedogs.test',
-    password: (process.env.TEST_USER_TERTIARY_PASSWORD ?? ''),
+    password: STRONG_TEST_PASSWORD,
   },
   admin: {
     email: 'test-admin@rescuedogs.test',
-    password: 'AdminPassword789!',
+    password: STRONG_TEST_PASSWORD,
   },
 } as const;
 
