@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ApplicationQuestion } from '@/types/applications';
 import {
+  answersAfterShowIf,
   fieldsForQuestion,
   formatAnswerForReview,
   hasAnsweredValue,
@@ -220,5 +221,64 @@ describe('formatAnswerForReview', () => {
         zip: '78701',
       })
     ).toBe('1 Main, Austin, TX, 78701');
+  });
+});
+
+describe('answersAfterShowIf (#590)', () => {
+  const hasYard = q({ id: 'yrd.has_yard', answer_type: 'yes_no' });
+  const fenced = q({
+    id: 'yrd.fenced',
+    answer_type: 'choice',
+    show_if: { question: 'yrd.has_yard', in: [true] },
+  });
+  const fenceDetails = q({
+    id: 'yrd.fence_details',
+    show_if: { question: 'yrd.fenced', in: ['fully', 'partly'] },
+  });
+  const chain = [hasYard, fenced, fenceDetails];
+
+  it('keeps every answer while the chain is shown', () => {
+    const answers = new Map<string, unknown>([
+      ['yrd.has_yard', true],
+      ['yrd.fenced', 'fully'],
+      ['yrd.fence_details', '6 ft wood'],
+    ]);
+    expect([...answersAfterShowIf(chain, answers).keys()]).toEqual([
+      'yrd.has_yard',
+      'yrd.fenced',
+      'yrd.fence_details',
+    ]);
+  });
+
+  it('drops the fence answer and the fence details when yard becomes No', () => {
+    const answers = new Map<string, unknown>([
+      ['yrd.has_yard', false],
+      ['yrd.fenced', 'fully'],
+      ['yrd.fence_details', '6 ft wood'],
+    ]);
+    expect([...answersAfterShowIf(chain, answers).keys()]).toEqual([
+      'yrd.has_yard',
+    ]);
+  });
+
+  it('still drops the details when the chain is listed child first', () => {
+    const answers = new Map<string, unknown>([
+      ['yrd.has_yard', false],
+      ['yrd.fenced', 'fully'],
+      ['yrd.fence_details', '6 ft wood'],
+    ]);
+    const reversed = [fenceDetails, fenced, hasYard];
+    expect([...answersAfterShowIf(reversed, answers).keys()]).toEqual([
+      'yrd.has_yard',
+    ]);
+  });
+
+  it('does not change the map it is given', () => {
+    const answers = new Map<string, unknown>([
+      ['yrd.has_yard', false],
+      ['yrd.fenced', 'fully'],
+    ]);
+    answersAfterShowIf(chain, answers);
+    expect(answers.size).toBe(2);
   });
 });
