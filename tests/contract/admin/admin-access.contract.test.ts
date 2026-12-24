@@ -17,6 +17,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { TEST_PASSWORD } from '../../helpers/test-password';
+import { requireAdminPassword } from '../../helpers/admin-password';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -212,7 +213,7 @@ describe('Admin RPC Shape Contract — admin caller', () => {
     admin = createClient(supabaseUrl, supabaseKey);
     const { error } = await admin.auth.signInWithPassword({
       email: process.env.SEED_ADMIN_EMAIL || 'admin@rescuedogs.com',
-      password: process.env.SEED_ADMIN_PASSWORD || (process.env.SEED_ADMIN_PASSWORD ?? ''),
+      password: requireAdminPassword(),
     });
     if (error) {
       throw new Error(
