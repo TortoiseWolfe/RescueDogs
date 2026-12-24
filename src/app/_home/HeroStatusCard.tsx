@@ -72,11 +72,11 @@ export default function HeroStatusCard() {
   if (!summary) return null;
 
   const steps = heroStatusSteps(summary.status);
+  const current = steps.find((step) => HERE.has(step.state));
 
   return (
     <Link
       href={`/applications/status?id=${summary.applicationId}`}
-      aria-label={`Application for ${summary.petName}`}
       className="relative z-10 mx-auto mt-6 mb-2 block w-[16.25rem] rounded-2xl bg-white p-3 text-left shadow-lg ring-1 ring-[#172554]/10 lg:absolute lg:right-4 lg:bottom-10 lg:mx-0 lg:mt-0 lg:mb-0"
     >
       <p className="text-[10px] font-semibold tracking-wide text-[#1e3a8a] uppercase">
@@ -85,7 +85,10 @@ export default function HeroStatusCard() {
       <p className="font-display text-base leading-tight font-bold text-[#172554]">
         {summary.petName}
       </p>
-      <ul className="mt-2" aria-label="Application progress">
+      {current ? (
+        <span className="sr-only">Current stage: {current.label}.</span>
+      ) : null}
+      <ul className="mt-2" aria-hidden="true">
         {steps.map((step, index) => (
           <li
             key={step.label}
