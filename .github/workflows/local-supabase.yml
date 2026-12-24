@@ -118,8 +118,10 @@ jobs:
       - name: Sign-up and rate-limit E2E (needs bot protection off)
         run: |
           # These specs are tagged @local-supabase. The hosted project enforces
-          # a captcha on sign-up, so e2e.yml leaves them out; here the captcha is
-          # off, so they run for real.
+          # a captcha on sign-up, so they are left out against it; wherever
+          # E2E_LOCAL_SUPABASE is set (here and in every e2e.yml job) the
+          # captcha is off, so they run for real. This workflow is the one that
+          # gates them: the rate-limiting job in e2e.yml is continue-on-error.
           pnpm exec playwright test \
             tests/e2e/auth/rate-limiting.spec.ts \
             tests/e2e/auth/sign-up.spec.ts \
