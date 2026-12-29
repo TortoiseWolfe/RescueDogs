@@ -11,6 +11,7 @@ import { basicsParts, locationLabel } from './browse-labels';
 import { transportStatesSummary } from '@/lib/browse/transport';
 import PetDetailSearchParamsReader from './PetDetailSearchParamsReader';
 import type { SpeciesBrowseKind } from './SpeciesBrowseView';
+import PetFact from './PetFact';
 
 const COPY: Record<
   SpeciesBrowseKind,
@@ -173,32 +174,12 @@ function PetDetailContent({ species }: { species: SpeciesBrowseKind }) {
                     <dd className="text-sm font-medium">{basics.breed}</dd>
                   </div>
                 ) : null}
-                {sex ? (
-                  <div>
-                    <dt className="sr-only">Sex</dt>
-                    <dd className="text-xs">
-                      <span className="text-base-content/80">Sex: </span>
-                      {sex}
-                    </dd>
-                  </div>
-                ) : null}
+                {sex ? <PetFact label="Sex">{sex}</PetFact> : null}
                 {basics.size ? (
-                  <div>
-                    <dt className="sr-only">Size</dt>
-                    <dd className="text-xs">
-                      <span className="text-base-content/80">Size: </span>
-                      {basics.size}
-                    </dd>
-                  </div>
+                  <PetFact label="Size">{basics.size}</PetFact>
                 ) : null}
                 {basics.age ? (
-                  <div>
-                    <dt className="sr-only">Age</dt>
-                    <dd className="text-xs">
-                      <span className="text-base-content/80">Age: </span>
-                      {basics.age}
-                    </dd>
-                  </div>
+                  <PetFact label="Age">{basics.age}</PetFact>
                 ) : null}
               </dl>
             ) : (

@@ -24,6 +24,7 @@ import {
 import { petDetailPath } from '@/lib/browse/pet-links';
 import { basicsParts, locationLabel } from './browse-labels';
 import BrowseSearchParamsReader from './BrowseSearchParamsReader';
+import PetFact from './PetFact';
 
 export type SpeciesBrowseKind = 'dogs' | 'cats';
 
@@ -527,26 +528,10 @@ function SpeciesBrowseContent({ species }: { species: SpeciesBrowseKind }) {
                               </div>
                             ) : null}
                             {basics.size ? (
-                              <div>
-                                <dt className="sr-only">Size</dt>
-                                <dd className="text-xs">
-                                  <span className="text-base-content/80">
-                                    Size:{' '}
-                                  </span>
-                                  {basics.size}
-                                </dd>
-                              </div>
+                              <PetFact label="Size">{basics.size}</PetFact>
                             ) : null}
                             {basics.age ? (
-                              <div>
-                                <dt className="sr-only">Age</dt>
-                                <dd className="text-xs">
-                                  <span className="text-base-content/80">
-                                    Age:{' '}
-                                  </span>
-                                  {basics.age}
-                                </dd>
-                              </div>
+                              <PetFact label="Age">{basics.age}</PetFact>
                             ) : null}
                           </dl>
                         ) : (
