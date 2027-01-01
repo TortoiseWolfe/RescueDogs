@@ -287,7 +287,7 @@ describe('ApplicationDetail', () => {
         />
       );
       expect(getDefinition('Full name')).toHaveTextContent('Jane Renter');
-      expect(getDefinition('Email')).toHaveTextContent(EMPTY_VALUE);
+      expect(getDefinition('Email')).toHaveTextContent('Unavailable');
       expect(getDefinition('Phone')).toHaveTextContent('555-0101');
       expect(getDefinition('Address')).toHaveTextContent(
         '12 Oak St, Portland, OR, 97201'
@@ -425,6 +425,55 @@ describe('ApplicationDetail', () => {
         'data-disabled',
         'false'
       );
+    });
+  });
+
+  describe('placeholders that are not skipped questions (#602)', () => {
+    it('still says Not answered for a question the applicant skipped', () => {
+      render(
+        <ApplicationDetail
+          application={makeApplication({
+            profile_snapshot: { ...renterSnapshot, phone: null },
+          })}
+          onAdvance={vi.fn()}
+        />
+      );
+      expect(getDefinition('Phone')).toHaveTextContent(EMPTY_VALUE);
+    });
+
+    it('does not blame the applicant when the pet could not be loaded', () => {
+      render(
+        <ApplicationDetail
+          application={makeApplication({
+            pets: null as unknown as ApplicationWithPetAndHistory['pets'],
+          })}
+          onAdvance={vi.fn()}
+        />
+      );
+      expect(
+        screen.getByRole('heading', { name: 'Pet unavailable' })
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: EMPTY_VALUE })
+      ).not.toBeInTheDocument();
+    });
+
+    it('says Unknown date for an unreadable status history date', () => {
+      render(
+        <ApplicationDetail
+          application={makeApplication({
+            application_status_history: [
+              { ...history[0], created_at: 'not-a-date' },
+            ],
+          })}
+          onAdvance={vi.fn()}
+        />
+      );
+      const item = within(screen.getByTestId('status-history')).getByRole(
+        'listitem'
+      );
+      expect(item).toHaveTextContent('Unknown date');
+      expect(item).not.toHaveTextContent(EMPTY_VALUE);
     });
   });
 
