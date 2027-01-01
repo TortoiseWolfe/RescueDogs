@@ -33,14 +33,21 @@ const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const PRIMARY_PASSWORD = process.env.TEST_USER_PRIMARY_PASSWORD;
 const SECONDARY_PASSWORD = process.env.TEST_USER_SECONDARY_PASSWORD;
 const TERTIARY_PASSWORD = process.env.TEST_USER_TERTIARY_PASSWORD;
+const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD;
 
 // Validate required env vars
-if (!PRIMARY_PASSWORD || !SECONDARY_PASSWORD || !TERTIARY_PASSWORD) {
+if (
+  !PRIMARY_PASSWORD ||
+  !SECONDARY_PASSWORD ||
+  !TERTIARY_PASSWORD ||
+  !ADMIN_PASSWORD
+) {
   console.error('❌ ERROR: Missing test user passwords in environment');
   console.error('Required environment variables:');
   if (!PRIMARY_PASSWORD) console.error('  - TEST_USER_PRIMARY_PASSWORD');
   if (!SECONDARY_PASSWORD) console.error('  - TEST_USER_SECONDARY_PASSWORD');
   if (!TERTIARY_PASSWORD) console.error('  - TEST_USER_TERTIARY_PASSWORD');
+  if (!ADMIN_PASSWORD) console.error('  - SEED_ADMIN_PASSWORD');
   console.error('\nAdd these to your .env file');
   process.exit(1);
 }
@@ -134,7 +141,10 @@ async function setupAdminUser(): Promise<boolean> {
       // Idempotence: a pre-existing admin still needs the JWT claim the
       // admin_* RPC guards check. updateUserById merges into
       // raw_app_meta_data, so this is safe to re-run.
+      // The password is set too, so a re-seed always converges on the
+      // SEED_ADMIN_PASSWORD the admin tests sign in with.
       await supabase.auth.admin.updateUserById(existingAdmin.id, {
+        password: ADMIN_PASSWORD,
         app_metadata: { is_admin: true, e2e: true },
       });
     } else {
@@ -143,7 +153,7 @@ async function setupAdminUser(): Promise<boolean> {
       const { data: authData, error: authError } =
         await supabase.auth.admin.createUser({
           email: ADMIN_USER.email,
-          password: (process.env.SEED_ADMIN_PASSWORD ?? ''), // Not used - no login needed
+          password: ADMIN_PASSWORD,
           email_confirm: true,
           user_metadata: { username: ADMIN_USER.username },
           // Lands in auth.users.raw_app_meta_data → JWT app_metadata claim →

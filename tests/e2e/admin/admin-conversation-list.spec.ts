@@ -21,11 +21,11 @@ import { test, expect } from '@playwright/test';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { STALE_THRESHOLD_MS } from '../../../src/components/organisms/AdminConversationList/AdminConversationList';
 import { describeOnLocalSupabase } from '../utils/local-supabase';
+import { requireAdminPassword } from '../../helpers/admin-password';
 
 // The same admin the contract test uses (seed-test-users.ts creates it);
 // TEST_USER_PRIMARY_EMAIL stays a genuine non-admin.
 const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || 'admin@rescuedogs.com';
-const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || (process.env.SEED_ADMIN_PASSWORD ?? '');
 
 const BP = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
@@ -119,7 +119,7 @@ describeOnLocalSupabase('Admin Conversation List E2E', () => {
     });
     const { data, error } = await supabase.auth.signInWithPassword({
       email: ADMIN_EMAIL,
-      password: ADMIN_PASSWORD,
+      password: requireAdminPassword(),
     });
     if (error || !data.session) {
       throw new Error(
