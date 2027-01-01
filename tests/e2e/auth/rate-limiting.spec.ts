@@ -53,8 +53,9 @@ function isRateLimitEmailConfigValid(): boolean {
  * Tests run in SERIAL mode because rate limiting is IP-based.
  */
 // Tagged @local-supabase: with Bot Protection on (the hosted project) these
-// can never reach the app's own limiter (#302), so e2e.yml leaves them out and
-// the local Supabase lane runs them.
+// can never reach the app's own limiter (#302). They run wherever
+// E2E_LOCAL_SUPABASE is set (every e2e.yml job and local-supabase.yml) and are
+// left out only against the hosted project.
 test.describe('Rate Limiting - User Experience @local-supabase', () => {
   const testPassword = 'WrongPassword123!';
 

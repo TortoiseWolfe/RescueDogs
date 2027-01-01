@@ -79,10 +79,12 @@ function isEmailConfigValid(): boolean {
 
 /**
  * The two UI sign-up tests below tag themselves `@local-supabase`. Supabase Bot
- * Protection (Turnstile) is on for the hosted project, and CI cannot get a live
- * token, so e2e.yml leaves them out (`--grep-invert @local-supabase`) and the
- * local Supabase lane runs them where captcha is off (#302). Reaching one
- * against a captcha-enforcing project is a setup error, not a reason to skip.
+ * Protection (Turnstile) is on for the hosted project, and a test cannot get a
+ * live token there. They run wherever E2E_LOCAL_SUPABASE is set (every e2e.yml
+ * job and local-supabase.yml, both on a throwaway local database where captcha
+ * is off) and are left out only against the hosted project (#302). Reaching
+ * one against a captcha-enforcing project is a setup error, not a reason to
+ * skip.
  */
 async function requireOpenCaptchaStack(): Promise<void> {
   if (await isSupabaseCaptchaEnforced()) {

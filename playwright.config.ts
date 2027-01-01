@@ -127,8 +127,9 @@ export default defineConfig({
   },
 
   /* Tests titled @local-supabase need Supabase Bot Protection (captcha) off, so
-   * they run only in the Local Supabase workflow, which sets
-   * E2E_LOCAL_SUPABASE. Excluded here, in the projects themselves, because
+   * they run wherever E2E_LOCAL_SUPABASE is set (every e2e.yml job and the
+   * Local Supabase workflow, all on a throwaway local database) and are left
+   * out only against the hosted project. Excluded here, in the projects themselves, because
    * Playwright runs a project's dependencies unfiltered and the command-line
    * --grep-invert would not keep them out of the rate-limiting job. */
   /* Configure projects with ordered execution for rate-limiting isolation */
