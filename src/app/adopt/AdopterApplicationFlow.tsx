@@ -11,6 +11,7 @@ import {
 } from '@/types/applications';
 import {
   REFERENCE_QUESTION_ID,
+  answersAfterShowIf,
   formatAnswerForReview,
   hasAnsweredValue,
   matchesShowIf,
@@ -162,14 +163,16 @@ export function AdopterApplicationFlow({
     return map;
   }, [savedAnswers, draft]);
 
+  // Answers still in play once every show_if chain is followed (#590).
+  const liveAnswers = useMemo(
+    () => answersAfterShowIf(bank, mergedAnswers),
+    [bank, mergedAnswers]
+  );
+
   const partition = useMemo(
     () =>
-      partitionApplicationQuestions(
-        shownQuestions,
-        savedAnswers,
-        mergedAnswers
-      ),
-    [shownQuestions, savedAnswers, mergedAnswers]
+      partitionApplicationQuestions(shownQuestions, savedAnswers, liveAnswers),
+    [shownQuestions, savedAnswers, liveAnswers]
   );
 
   const banner = reuseProgressLabel(
@@ -196,11 +199,11 @@ export function AdopterApplicationFlow({
     () =>
       shownQuestions.filter(
         (question) =>
-          matchesShowIf(question.show_if, mergedAnswers) &&
+          matchesShowIf(question.show_if, liveAnswers) &&
           question.id !== 'app.pet_interest' &&
           question.id !== 'con.email'
       ),
-    [shownQuestions, mergedAnswers]
+    [shownQuestions, liveAnswers]
   );
 
   // Review "New answers" — never-reuse + not yet saved on file, plus any
@@ -292,7 +295,7 @@ export function AdopterApplicationFlow({
       bank
         .filter(
           (question) =>
-            !matchesShowIf(question.show_if, mergedAnswers) ||
+            !matchesShowIf(question.show_if, liveAnswers) ||
             (question.id in draft && !hasAnsweredValue(draft[question.id]))
         )
         .map((question) => question.id)
