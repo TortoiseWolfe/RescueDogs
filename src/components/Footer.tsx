@@ -4,9 +4,11 @@ import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import FeedbackLink from '@/components/atomic/FeedbackLink';
 import SocialIcon from '@/components/atomic/SocialIcon';
 import { projectConfig } from '@/config/project.config';
 import { RAISED_PAWS_SOCIALS } from '@/config/raised-paws-socials';
+import { useAuth } from '@/contexts/AuthContext';
 
 /** Outline chrome, matching the desktop header (#576). White on #172554 is
  *  14:1; the current page fills white with navy text so it still stands out. */
@@ -40,6 +42,7 @@ const COPYRIGHT_YEAR = process.env.NEXT_PUBLIC_BUILD_YEAR || '2026';
 export function Footer() {
   const pathname = usePathname();
   const followSelected = Boolean(pathname?.startsWith('/follow'));
+  const { user } = useAuth();
   const contactSelected = Boolean(pathname?.startsWith('/contact'));
   const followClass = `${footerNavPill} ${followSelected ? footerNavPillSelected : ''}`;
   const contactClass = `${footerNavPill} ${contactSelected ? footerNavPillSelected : ''}`;
@@ -159,6 +162,23 @@ export function Footer() {
             >
               Contact
             </Link>
+            {/*
+              BESIDE Contact, NOT INSTEAD OF IT, because they are two different
+              conversations. Contact is for a person writing TO THE RESCUE -- it asks for a
+              name and an email because somebody writes back. This is a person telling US
+              the software is broken, and it becomes a tracked issue with nothing
+              identifying attached.
+
+              SIGNED-IN ONLY, and that is a database constraint rather than a preference:
+              `feedback_insert_self` is `TO authenticated`, and this repo cannot enable
+              anonymous sign-ins to widen it -- an anonymous user IS the `authenticated`
+              role here, which would satisfy 39 policies including one that reads every user
+              profile. A signed-out visitor has Contact, one pill to the left.
+              docs/features/feedback-loop.md.
+            */}
+            {user && (
+              <FeedbackLink className="inline-flex h-11 shrink-0 items-center px-2.5 text-xs sm:px-3 sm:text-sm" />
+            )}
           </nav>
 
           <nav
