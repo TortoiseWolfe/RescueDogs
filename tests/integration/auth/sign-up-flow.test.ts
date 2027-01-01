@@ -9,7 +9,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createClient } from '../../helpers/real-supabase';
 import { validateEmail } from '@/lib/auth/email-validator';
 import { validatePassword } from '@/lib/auth/password-validator';
-import { TEST_PASSWORD } from '../../helpers/test-password';
+import { STRONG_TEST_PASSWORD } from '../../helpers/test-password';
 
 describe('Sign-Up Flow Integration', () => {
   let supabase: ReturnType<typeof createClient>;
@@ -21,7 +21,7 @@ describe('Sign-Up Flow Integration', () => {
 
   it('should complete full sign-up flow with valid data', async () => {
     const testEmail = `integration-test-${Date.now()}@example.com`;
-    const testPassword = TEST_PASSWORD;
+    const testPassword = STRONG_TEST_PASSWORD;
     testUsers.push(testEmail);
 
     // Step 1: Validate email and password
@@ -61,7 +61,7 @@ describe('Sign-Up Flow Integration', () => {
 
   it('should reject sign-up with invalid email', async () => {
     const invalidEmail = 'not-an-email';
-    const testPassword = TEST_PASSWORD;
+    const testPassword = STRONG_TEST_PASSWORD;
 
     // Step 1: Client-side validation should fail
     const emailValidation = validateEmail(invalidEmail);
@@ -99,7 +99,7 @@ describe('Sign-Up Flow Integration', () => {
 
   it('should prevent duplicate email registration', async () => {
     const testEmail = `duplicate-test-${Date.now()}@example.com`;
-    const testPassword = TEST_PASSWORD;
+    const testPassword = STRONG_TEST_PASSWORD;
     testUsers.push(testEmail);
 
     // Step 1: First registration should succeed
@@ -125,7 +125,7 @@ describe('Sign-Up Flow Integration', () => {
 
   it('should send verification email on successful sign-up', async () => {
     const testEmail = `verification-test-${Date.now()}@example.com`;
-    const testPassword = TEST_PASSWORD;
+    const testPassword = STRONG_TEST_PASSWORD;
     testUsers.push(testEmail);
 
     const { data, error } = await supabase.auth.signUp({
@@ -144,7 +144,7 @@ describe('Sign-Up Flow Integration', () => {
 
   it('should create session after successful sign-up', async () => {
     const testEmail = `session-test-${Date.now()}@example.com`;
-    const testPassword = TEST_PASSWORD;
+    const testPassword = STRONG_TEST_PASSWORD;
     testUsers.push(testEmail);
 
     const { data, error } = await supabase.auth.signUp({
